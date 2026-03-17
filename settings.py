@@ -1,11 +1,9 @@
-from pygame.examples.grid import WINDOW_WIDTH
-
-WINDOW_WIDTH = 900
+WINDOW_WIDTH = 1000
 WINDOW_HEIGHT = 600
 FPS = 60
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
-GRAY = (192, 192, 192)
+GREY = (192, 192, 192)
 
 KEYS = {
     "a": "a6.mp3",
@@ -16,3 +14,7 @@ KEYS = {
     "f": "f6.mp3",
     "g": "g6.mp3",
 }
+
+# sounds = {
+#     "a": sound_object_a,
+# }
