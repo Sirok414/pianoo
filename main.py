@@ -7,11 +7,12 @@ from ui.settings_menu import SettingsMenu
 from buttons import Button
 from time import sleep
 
+
 init()
 font.init()
 font1 = font.SysFont("Comic sans MS", 70, bold=True)
 font2 = font.SysFont("Comic sans MS", 30, bold=False)
-
+font3 = font.SysFont("Comic sans MS", 20, bold=False)
 
 window = display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 display.set_caption("Piano")
@@ -32,18 +33,22 @@ SETTINGS_BTN_HOVER = transform.scale(image.load("assets/images/settings_btn/btn_
     (50,50)
 )
 
-STOP_REC_BTN = transform.scale(image.load("assets/images/rec_btn/btn_stop_rec.png"),
-                               (50,50)
+STOP_REC_BTN = transform.scale(image.load("assets/images/rec_btn/stop_recording .png"),
+                               (800,800)
                                )
 
-REC_BTN = transform.scale(image.load("assets/images/rec_btn/btn_recording.png"),
-                               (50,50)
+REC_BTN = transform.scale(image.load("assets/images/rec_btn/recording.png"),
+                               (800,800)
                                )
 
 PLAY_BTN = transform.scale(image.load("assets/images/play_btn/play_btn.png"),
-                               (50,50)
+                               (1200,1200)
                                )
 
+README_BTN = transform.scale(image.load("assets/images/readme_btn/readme.btn.png"),
+                               (1200,1200)
+                              )
+show_readme = False
 
 
 pressed_keys = set()
@@ -53,13 +58,17 @@ sounds = load_sounds(KEYS)
 main_txt = font1.render("Piano", True, (211, 200,50), (0, 0, 0,))
 recorded_keys = []
 
+KEY_MAP = {
+    K_a: 0, K_s: 1, K_d: 2, K_f: 3, K_g: 4, K_h: 5, K_j: 6
+}
+
 
 def apply_settings(volume:float, keys_count:int):
     global current_volume,num_keys,key_rects,pressed_keys
     current_volume = float(max(0.0, min(1.0, volume)))
     for s in sounds.values():
         try:
-            s.set.volume(current_volume)
+            s.set_volume(current_volume)
         except Exception:
             pass
     keys_count = max(1,min(len(KEYS),keys_count))
@@ -102,6 +111,10 @@ def play_record():
         key.play()
         sleep(0.5)
 
+def toggle_readme():
+    global show_readme
+    show_readme = not show_readme
+
 def play_record_thread():
     global recorded_keys, recording
     if not recording:
@@ -137,6 +150,15 @@ btn_rec = Button(
     center=True,
     action=switch_recording
 )
+
+btn_readme = Button(
+    1020, 38, 160, 120,
+    img = README_BTN,
+    action = toggle_readme,
+    center = True
+)
+
+
 game = True
 while game:
     window.fill(WHITE)
@@ -145,8 +167,19 @@ while game:
         btn_rec.draw(window)
         btn_play.draw(window)
         settings_btn.draw(window)
+        btn_readme.draw(window)
         window.blit(main_txt, (300, 90))
         draw_keys(window, key_rects, pressed_keys)
+    if show_readme:
+            overlay_rect = Rect(300, 200, 400, 200)
+            draw.rect(window, (50, 50, 50), overlay_rect)
+            draw.rect(window, WHITE, overlay_rect, 1)
+            readme_txt = font3.render("привіт це довідка по піаніно", True,WHITE)
+            text_rect = readme_txt.get_rect(center=overlay_rect.center)
+            window.blit(readme_txt, text_rect)
+
+
+
     elif screen_mode == "settings" and settings_menu:
         settings_menu.draw(window, font2)
 
@@ -154,12 +187,42 @@ while game:
         if e.type == QUIT:
             game = False
 
+
+        if e.type == MOUSEBUTTONDOWN and show_readme:
+            show_readme = False
+            btn_readme.handle_event(e)
+
+            if e.type == MOUSEBUTTONDOWN and show_readme:
+                show_readme = True
+
+        btn_readme.handle_event(e)
+        if e.type == MOUSEBUTTONDOWN and show_readme:
+            show_readme = True
+
+        if e.type == KEYDOWN:
+            if e.key in KEY_MAP:
+                idx = KEY_MAP[e.key]
+                if idx < num_keys:
+                    sound = sounds[keys_list[idx]]
+                    sound.play()
+                    pressed_keys.add(idx)
+                    record(sound)
+
+        if e.type == KEYUP:
+            if e.key in KEY_MAP:
+                idx = KEY_MAP[e.key]
+                if idx in pressed_keys:
+                    pressed_keys.remove(idx)
+
         if not settings_menu:
             settings_btn.handle_event(e)
             btn_rec.handle_event(e)
 
+
             if e.type == MOUSEBUTTONDOWN:
                 pos = e.pos
+
+
 
                 if btn_play.rect.collidepoint(pos) and not recording:
                     play_record()
@@ -187,6 +250,21 @@ while game:
                 if i in pressed_keys and r.collidepoint(pos):
                     pressed_keys.remove(i)
 
+        if e.type == KEYDOWN:
+            if e.key in KEY_MAP:
+                idx = KEY_MAP[e.key]
+                if idx < num_keys:
+                    sound = sounds[keys_list[idx]]
+                    sound.play()
+                    pressed_keys.add(idx)
+                    if recording:
+                        record(sound)
+
+        if e.type == KEYUP:
+            if e.key in KEY_MAP:
+                idx = KEY_MAP[e.key]
+                if idx in pressed_keys:
+                    pressed_keys.remove(idx)
 
     display.update()
     clock.tick(FPS)
